@@ -198,3 +198,4 @@ dialog[open] { animation: pop .18s ease-out; }
 .seg.view { margin-right: .25rem; }
 .grid[hidden] { display: none; }
 .toolbar-inner { align-items: center; }
+.seg[hidden] { display: none; }
