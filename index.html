@@ -39,6 +39,10 @@
         <button type="button" data-format="saved" aria-pressed="false">Saved <small id="n-saved">0</small></button>
       </div>
       <div class="controls">
+        <div class="seg" id="view-group" role="group" aria-label="View">
+          <button type="button" data-view="grid" aria-pressed="true">Grid</button>
+          <button type="button" data-view="map" aria-pressed="false">Map</button>
+        </div>
         <select id="region" aria-label="Region"></select>
         <input id="search" type="search" placeholder="Search country, city or circuit" aria-label="Search races" autocomplete="off">
       </div>
@@ -48,6 +52,15 @@
   <main class="wrap" id="main">
     <h2 id="heading" aria-live="polite"></h2>
     <div class="grid" id="grid"></div>
+    <div class="map-wrap" id="map-wrap" hidden>
+      <div class="map-clip">
+        <div class="map-box" id="map-box">
+          <svg class="map-land" id="map-land" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="map-pins" id="map-pins"></div>
+        </div>
+      </div>
+      <p class="map-tip" id="map-tip" aria-live="polite"></p>
+    </div>
     <div class="empty" id="empty" hidden>
       <h3>No races match</h3>
       <p>Clear the search or filters to see the full calendar.</p>
@@ -93,6 +106,7 @@
         <p class="m-note" id="m-note"></p>
         <div class="m-actions">
           <button class="btn" id="m-save" type="button" aria-pressed="false"></button>
+          <button class="btn" id="m-link" type="button">Copy link</button>
           <button class="btn primary" id="m-ics" type="button">Add weekend to calendar</button>
         </div>
       </div>
@@ -102,6 +116,7 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script src="data.js"></script>
+  <script src="world.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

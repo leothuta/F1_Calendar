@@ -1,3 +1,21 @@
+// If a file is missing or out of date, say so on the page instead of failing silently.
+(function () {
+  const show = (msg) => {
+    let b = document.getElementById("f1-error");
+    if (!b) {
+      b = document.createElement("div");
+      b.id = "f1-error";
+      b.setAttribute("role", "alert");
+      b.style.cssText = "position:fixed;left:1rem;right:1rem;bottom:1rem;z-index:9999;background:#7a0b07;color:#fff;padding:.8rem 1rem;border-radius:10px;font:500 14px/1.4 system-ui,sans-serif";
+      document.body.append(b);
+    }
+    b.textContent = msg;
+  };
+  const hint = " Check that index.html, styles.css, data.js and app.js are all the latest versions in the same folder, then hard refresh (Ctrl+Shift+R).";
+  window.addEventListener("error", (e) => { if (!document.getElementById("f1-error")) show(`Something broke: ${e.message}.` + hint); });
+  if (typeof RACES === "undefined" || !RACES[0] || !RACES[0].t) show("data.js is missing or out of date." + hint);
+})();
+
 (() => {
   "use strict";
 
@@ -37,7 +55,7 @@
   const loadTz = () => { try { return localStorage.getItem("f1_2027_tz") === "circuit" ? "circuit" : "local"; } catch { return "local"; } };
   const REMINDERS = [0, 15, 30, 60, 1440];
   const loadRemind = () => { try { const v = localStorage.getItem("f1_2027_remind"); return v !== null && REMINDERS.includes(+v) ? +v : 30; } catch { return 30; } };
-  const state = { format: "all", region: "all", search: "", saved: loadSaved(), open: null, tz: loadTz(), remind: loadRemind() };
+  const state = { format: "all", region: "all", search: "", saved: loadSaved(), open: null, tz: loadTz(), remind: loadRemind(), view: "grid" };
   const persist = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state.saved)); } catch {} };
 
   const grid = $("grid"), modal = $("modal");
@@ -81,7 +99,9 @@
     hlLive = nr ? isLive(nr) : false;
     const list = filtered();
     grid.innerHTML = list.map(cardHTML).join("");
-    grid.hidden = !list.length;
+    grid.hidden = state.view !== "grid" || !list.length;
+    $("map-wrap").hidden = state.view !== "map" || !list.length;
+    renderMap(list);
     $("empty").hidden = list.length > 0;
     $("heading").textContent = list.length === RACES.length ? `All ${RACES.length} rounds` : `${list.length} of ${RACES.length} rounds`;
     $("n-saved").textContent = state.saved.length;
@@ -206,7 +226,10 @@
     document.querySelectorAll("#tz button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tz === state.tz));
   }
 
-  function openModal(round) {
+  let pushed = false;
+  const baseTitle = document.title;
+
+  function openModal(round, fromHash) {
     const r = byRound(round);
     state.open = round;
     modal.style.setProperty("--accent", r.accent);
@@ -219,7 +242,11 @@
     $("m-note").textContent = r.note;
     renderSched();
     syncModalSave();
-    modal.showModal();
+    document.title = `${r.country} GP · ${baseTitle}`;
+    if (!fromHash && location.hash !== `#r${round}`) {
+      try { history.pushState(null, "", `#r${round}`); pushed = true; } catch {}
+    }
+    if (!modal.open) modal.showModal();
   }
 
   // Calendar export (RFC 5545: escape text, fold long lines, CRLF)
@@ -292,6 +319,58 @@
     render();
   }
 
+  // Map view: real <button> pins over an SVG land shape, so it works with keyboard and screen readers.
+  const mapEl = $("map-wrap"), tipEl = $("map-tip");
+  const TIP = "Hover or focus a pin for a preview. Click to open the weekend.";
+  function buildMap() {
+    const land = $("map-land");
+    land.setAttribute("viewBox", `0 0 ${WORLD.w} ${WORLD.h}`);
+    land.innerHTML = `<path d="${WORLD.path}"/>`;
+    $("map-box").style.aspectRatio = `${WORLD.w} / ${WORLD.h}`;
+    $("map-pins").innerHTML = RACES.map((r, i) =>
+      `<button class="pin${r.sprint ? " sprint" : ""}" type="button" data-open="${r.round}" data-r="${r.round}" style="left:${WORLD.pins[i][0]}%;top:${WORLD.pins[i][1]}%;--accent:${r.accent}" aria-label="${esc(r.country)} Grand Prix, ${r.dates}"></button>`).join("");
+    tipEl.textContent = TIP;
+  }
+  function renderMap(list) {
+    const on = new Set(list.map((r) => r.round));
+    mapEl.querySelectorAll(".pin").forEach((p) => {
+      p.disabled = !on.has(p.dataset.r);
+      p.classList.toggle("dim", p.disabled);
+      p.classList.toggle("next", p.dataset.r === hl);
+    });
+    // Zoom to whatever the filters leave, so picking a region fills the map with it.
+    let z = 1, x0 = 0, y0 = 0;
+    if (list.length && list.length < RACES.length) {
+      const xs = list.map((r) => WORLD.pins[RACES.indexOf(r)][0] / 100), ys = list.map((r) => WORLD.pins[RACES.indexOf(r)][1] / 100);
+      const pad = 0.08, lo = (v) => Math.max(0, Math.min(...v) - pad), hi = (v) => Math.min(1, Math.max(...v) + pad);
+      const [xa, xb, ya, yb] = [lo(xs), hi(xs), lo(ys), hi(ys)];
+      z = Math.max(1, Math.min(4.5, 1 / (xb - xa), 1 / (yb - ya)));
+      x0 = Math.min(Math.max((xa + xb) / 2 - 0.5 / z, 0), 1 - 1 / z);
+      y0 = Math.min(Math.max((ya + yb) / 2 - 0.5 / z, 0), 1 - 1 / z);
+    }
+    const box = $("map-box");
+    box.style.setProperty("--z", z);
+    box.style.transform = `scale(${z}) translate(${-x0 * 100}%, ${-y0 * 100}%)`;
+  }
+  function showTip(pin) {
+    const r = pin && byRound(pin.dataset.r);
+    tipEl.textContent = r ? `R${r.round} · ${r.country} · ${r.city} · ${r.dates}${r.sprint ? " · Sprint weekend" : ""}` : TIP;
+  }
+  mapEl.addEventListener("mouseover", (e) => showTip(e.target.closest(".pin")));
+  mapEl.addEventListener("focusin", (e) => showTip(e.target.closest(".pin")));
+  mapEl.addEventListener("mouseleave", () => showTip(null));
+  mapEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-open]");
+    if (b) openModal(b.dataset.open);
+  });
+  $("view-group").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    state.view = b.dataset.view;
+    document.querySelectorAll("#view-group button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    render();
+  });
+
   // Setup
   const regions = [...new Set(RACES.map((r) => r.region))];
   $("region").innerHTML = `<option value="all">All regions</option>` +
@@ -337,7 +416,17 @@
   });
   $("m-close").addEventListener("click", () => modal.close());
   modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); });
-  modal.addEventListener("close", () => { state.open = null; });
+  modal.addEventListener("close", () => {
+    state.open = null;
+    document.title = baseTitle;
+    const wasPushed = pushed;
+    pushed = false;
+    // Closing clears the link. If we added the history entry, step back over it instead of leaving a stale one.
+    if (/^#r\d+$/.test(location.hash)) {
+      if (wasPushed) history.back();
+      else history.replaceState(null, "", location.pathname + location.search);
+    }
+  });
 
   function renderTimeline() {
     const t0 = RACES[0].start.getTime(), span = RACES[RACES.length - 1].start.getTime() - t0;
@@ -358,7 +447,25 @@
     renderNext();
   });
 
+  buildMap();
+
+  // Deep links: #r05 opens round 5. Back/forward and edited URLs are handled too.
+  function route() {
+    const m = /^#r(\d{2})$/.exec(location.hash);
+    if (m && byRound(m[1])) { if (state.open !== m[1]) openModal(m[1], true); }
+    else if (modal.open) modal.close();
+  }
+  window.addEventListener("popstate", route);
+  window.addEventListener("hashchange", route);
+
+  $("m-link").addEventListener("click", async () => {
+    const url = `${location.origin === "null" ? "" : location.origin}${location.pathname}#r${state.open}`;
+    try { await navigator.clipboard.writeText(url); toast("Link copied"); }
+    catch { toast("Couldn't copy automatically. Copy the address bar instead."); }
+  });
+
   render();
   renderNext();
   renderTimeline();
+  route();
 })();
