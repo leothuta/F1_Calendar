@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>2027 Formula 1 World Championship Calendar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#grid">Skip to races</a>
+
+  <header class="hero">
+    <div class="wrap hero-inner">
+      <div>
+        <h1>2027 Formula 1<br><span>World Championship</span></h1>
+        <p class="lede">24 Grands Prix and 10 Sprint weekends, from Sakhir to Yas Island. Provisional schedule.</p>
+      </div>
+      <div class="hero-side">
+        <p class="next" id="next-race"></p>
+        <button class="btn primary" id="export-all" type="button">Add season to calendar</button>
+      </div>
+    </div>
+    <div class="wrap tl-wrap" aria-label="Season timeline: tap a mark to open a race">
+      <div class="tl" id="timeline"></div>
+      <div class="tl-axis"><span>Mar</span><span>Summer break</span><span>Dec</span></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="wrap toolbar-inner">
+      <div class="seg" role="group" aria-label="Weekend format" id="format-group">
+        <button type="button" data-format="all" aria-pressed="true">All <small id="n-all"></small></button>
+        <button type="button" data-format="sprint" aria-pressed="false">Sprint <small id="n-sprint"></small></button>
+        <button type="button" data-format="standard" aria-pressed="false">Standard <small id="n-standard"></small></button>
+        <button type="button" data-format="saved" aria-pressed="false">Saved <small id="n-saved">0</small></button>
+      </div>
+      <div class="controls">
+        <select id="region" aria-label="Region"></select>
+        <input id="search" type="search" placeholder="Search country, city or circuit" aria-label="Search races" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <main class="wrap" id="main">
+    <h2 id="heading" aria-live="polite"></h2>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden>
+      <h3>No races match</h3>
+      <p>Clear the search or filters to see the full calendar.</p>
+      <button class="btn primary" id="reset" type="button">Reset filters</button>
+    </div>
+  </main>
+
+  <footer class="wrap foot">
+    <span>Dates checked against the official F1/FIA calendar on 13 Dec 2026. They can still change, so confirm before booking travel. Track outlines traced from open circuit data (bacinger/f1-circuits, MIT).</span>
+  </footer>
+
+  <dialog id="modal" aria-labelledby="m-title">
+    <div class="m-inner">
+      <div class="m-bar"></div>
+      <button class="m-close" id="m-close" type="button" aria-label="Close">✕</button>
+      <div class="m-body">
+        <p class="m-meta" id="m-meta"></p>
+        <h3 id="m-title"></h3>
+        <p class="m-sub" id="m-sub"></p>
+        <div class="m-track" id="m-track"></div>
+        <dl class="facts" id="m-facts"></dl>
+        <section class="sched-wrap" aria-labelledby="sched-h">
+          <div class="sched-head">
+            <h4 id="sched-h">Weekend schedule</h4>
+            <div class="tz" id="tz" role="group" aria-label="Time zone">
+              <button type="button" data-tz="local" aria-pressed="true">My time</button>
+              <button type="button" data-tz="circuit" aria-pressed="false">Circuit time</button>
+            </div>
+          </div>
+          <p class="tz-note" id="tz-note"></p>
+          <label class="remind">Calendar reminder
+            <select id="remind">
+              <option value="0">None</option>
+              <option value="15">15 minutes before</option>
+              <option value="30">30 minutes before</option>
+              <option value="60">1 hour before</option>
+              <option value="1440">1 day before</option>
+            </select>
+          </label>
+          <ol class="sched" id="m-sched"></ol>
+          <p class="sched-foot">Sprint, Qualifying and Race times are official (FIA, 9 Dec 2026). Practice and Sprint qualifying times aren't published yet.</p>
+        </section>
+        <p class="m-note" id="m-note"></p>
+        <div class="m-actions">
+          <button class="btn" id="m-save" type="button" aria-pressed="false"></button>
+          <button class="btn primary" id="m-ics" type="button">Add weekend to calendar</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
