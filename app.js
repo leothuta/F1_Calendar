@@ -61,7 +61,9 @@
   const grid = $("grid"), modal = $("modal");
   const byRound = (round) => RACES.find((r) => r.round === round);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const flagImg = (r) => `<img class="flag" src="https://flagcdn.com/w40/${r.cc}.png" alt="" width="26" height="18">`;
+  const flagImg = (r) => (typeof FLAGS !== "undefined" && FLAGS[r.cc]
+    ? `<img class="flag" src="${FLAGS[r.cc]}" alt="" width="26" height="18">`
+    : `<span class="flag-cc">${r.cc.toUpperCase()}</span>`);
   const trackSVG = (r, car) => `<svg class="trk" viewBox="0 0 100 60" aria-hidden="true"><path class="trk-bg" d="${r.trk}"/><path class="trk-line"${car ? ' id="m-path"' : ""} pathLength="1" d="${r.trk}"/>${car && !calm ? '<circle class="car" r="2.4"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#m-path"/></animateMotion></circle>' : ""}</svg>`;
 
   function filtered() {
@@ -101,10 +103,15 @@
     grid.innerHTML = list.map(cardHTML).join("");
     grid.hidden = state.view !== "grid" || !list.length;
     $("map-wrap").hidden = state.view !== "map" || !list.length;
+    $("standings-wrap").hidden = state.view !== "standings";
     renderMap(list);
-    $("empty").hidden = list.length > 0;
+    $("empty").hidden = list.length > 0 || state.view === "standings";
     $("heading").textContent = list.length === RACES.length ? `All ${RACES.length} rounds` : `${list.length} of ${RACES.length} rounds`;
     $("n-saved").textContent = state.saved.length;
+    if (state.view === "standings") $("heading").textContent = "Championship standings";
+    const ex = $("export-saved");
+    ex.hidden = !state.saved.length;
+    ex.textContent = `Add my ${state.saved.length} saved race${state.saved.length === 1 ? "" : "s"}`;
   }
 
   // Next race banner
@@ -204,7 +211,7 @@
   function schedule(r) {
     const T = r.t;
     const plan = r.sprint
-      ? [[["Practice 1"], ["Sprint qualifying"]], [["Sprint", T.sprint], ["Qualifying", T.quali]], [["Grand Prix", T.race]]]
+      ? [[["Practice 1", T.fp1], ["Sprint qualifying", T.sq]], [["Sprint", T.sprint], ["Qualifying", T.quali]], [["Grand Prix", T.race]]]
       : [[["Practice 1"], ["Practice 2"]], [["Practice 3"], ["Qualifying", T.quali]], [["Grand Prix", T.race]]];
     return plan.map((sessions, i) => {
       const date = addDays(r.start, i);
@@ -241,6 +248,7 @@
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
     $("m-note").textContent = r.note;
     renderSched();
+    loadResult(r);
     syncModalSave();
     document.title = `${r.country} GP · ${baseTitle}`;
     if (!fromHash && location.hash !== `#r${round}`) {
@@ -257,9 +265,9 @@
     return out;
   };
   const utc = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
-  const DURATION = { Sprint: 60, Qualifying: 60, "Grand Prix": 120 };
+  const DURATION = { "Practice 1": 60, "Sprint qualifying": 45, Sprint: 60, Qualifying: 60, "Grand Prix": 120 };
 
-  // One event per official session. Practice and Sprint qualifying are skipped until their times are published.
+  // One event per session that has an official time. Sessions still marked TBC are skipped.
   function sessionEvents(r) {
     const out = [];
     for (const day of schedule(r)) for (const s of day.sessions) {
@@ -322,6 +330,19 @@
   // Map view: real <button> pins over an SVG land shape, so it works with keyboard and screen readers.
   const mapEl = $("map-wrap"), tipEl = $("map-tip");
   const TIP = "Hover or focus a pin for a preview. Click to open the weekend.";
+  // world.js (50 KB) is only fetched when someone first opens the map.
+  let mapReady = false, mapLoading = null;
+  function loadMap() {
+    if (mapReady) return Promise.resolve(true);
+    mapLoading ||= new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = "world.js";
+      s.onload = () => { buildMap(); mapReady = true; resolve(true); };
+      s.onerror = () => { mapLoading = null; resolve(false); };
+      document.head.append(s);
+    });
+    return mapLoading;
+  }
   function buildMap() {
     const land = $("map-land");
     land.setAttribute("viewBox", `0 0 ${WORLD.w} ${WORLD.h}`);
@@ -332,6 +353,7 @@
     tipEl.textContent = TIP;
   }
   function renderMap(list) {
+    if (!mapReady) return;
     const on = new Set(list.map((r) => r.round));
     mapEl.querySelectorAll(".pin").forEach((p) => {
       p.disabled = !on.has(p.dataset.r);
@@ -363,13 +385,72 @@
     const b = e.target.closest("[data-open]");
     if (b) openModal(b.dataset.open);
   });
+  async function setView(view) {
+    if (view === "map" && !(await loadMap())) { toast("The map file (world.js) is missing. Upload it next to index.html."); return; }
+    state.view = view;
+    document.querySelectorAll("#view-group button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.view === view));
+    if (view === "standings") loadStandings();
+    render();
+  }
   $("view-group").addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
-    state.view = b.dataset.view;
-    document.querySelectorAll("#view-group button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-    render();
+    if (b) setView(b.dataset.view);
   });
+  // Start fetching the map as soon as someone shows interest, so the switch feels instant.
+  const mapBtn = document.querySelector('#view-group [data-view="map"]');
+  ["pointerenter", "focus"].forEach((ev) => mapBtn.addEventListener(ev, loadMap, { once: true }));
+
+  // Live results and standings from the free Jolpica F1 API. Hidden until the season starts; fails quietly if unreachable.
+  const API = "https://api.jolpi.ca/ergast/f1/2027";
+  const raceDone = (r) => wEnd(r) <= Date.now();
+  const getJSON = (path) => fetch(`${API}${path}.json`).then((x) => { if (!x.ok) throw new Error(x.status); return x.json(); });
+  const person = (d) => `${d.givenName} ${d.familyName}`;
+
+  async function loadResult(r) {
+    const box = $("m-result");
+    box.hidden = true;
+    if (!raceDone(r)) return;
+    try {
+      const res = (await getJSON(`/${+r.round}/results`)).MRData.RaceTable.Races[0]?.Results;
+      if (!res || !res.length || state.open !== r.round) return;
+      $("m-podium").innerHTML = res.slice(0, 3).map((x) => `<li><b>${esc(x.position)}</b> ${esc(person(x.Driver))} <span>${esc(x.Constructor.name)}</span></li>`).join("");
+      box.hidden = false;
+    } catch { /* no result yet, or the service is down: show nothing */ }
+  }
+
+  let standingsAt = 0;
+  async function loadStandings() {
+    const el = $("standings-wrap");
+    if (Date.now() - standingsAt < 600000) return;
+    el.innerHTML = '<p class="stand-msg">Loading standings…</p>';
+    try {
+      const [d, c] = await Promise.all([getJSON("/driverstandings"), getJSON("/constructorstandings")]);
+      const drivers = d.MRData.StandingsTable.StandingsLists[0]?.DriverStandings || [];
+      const teams = c.MRData.StandingsTable.StandingsLists[0]?.ConstructorStandings || [];
+      if (!drivers.length) throw new Error("empty");
+      const table = (title, rows) => `<section><h3>${title}</h3><table><tbody>${rows.join("")}</tbody></table></section>`;
+      el.innerHTML = `<div class="stand-cols">
+        ${table("Drivers", drivers.map((x) => `<tr><td>${esc(x.position)}</td><td>${esc(person(x.Driver))}<span>${esc(x.Constructors?.[0]?.name || "")}</span></td><td>${esc(x.points)}</td></tr>`))}
+        ${table("Teams", teams.map((x) => `<tr><td>${esc(x.position)}</td><td>${esc(x.Constructor.name)}</td><td>${esc(x.points)}</td></tr>`))}
+      </div><p class="stand-msg">Live data from the Jolpica F1 API. Unofficial.</p>`;
+      standingsAt = Date.now();
+    } catch {
+      el.innerHTML = '<p class="stand-msg">Standings aren\'t available right now. Try again later.</p>';
+    }
+  }
+  $("view-standings").hidden = !raceDone(RACES[0]);
+
+  // Install button (Chrome, Edge, Android). On iPhone use Share, then Add to Home Screen.
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; $("install").hidden = false; });
+  $("install").addEventListener("click", async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    await installEvt.userChoice;
+    installEvt = null;
+    $("install").hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { $("install").hidden = true; });
 
   // Setup
   const regions = [...new Set(RACES.map((r) => r.region))];
@@ -398,6 +479,11 @@
     toast(`Exported ${events.length} sessions (${remindText()})`);
   });
   $("m-save").addEventListener("click", () => toggleSave(state.open));
+  $("export-saved").addEventListener("click", () => {
+    const picked = RACES.filter((r) => state.saved.includes(r.round)), events = picked.flatMap(sessionEvents);
+    download("F1_2027_saved_races.ics", events);
+    toast(`Exported ${events.length} sessions from ${picked.length} saved race${picked.length === 1 ? "" : "s"} (${remindText()})`);
+  });
   $("m-ics").addEventListener("click", () => {
     const r = byRound(state.open), events = sessionEvents(r);
     download(`F1_2027_R${r.round}_${r.country.replace(/\s+/g, "_")}.ics`, events);
@@ -447,8 +533,6 @@
     renderNext();
   });
 
-  buildMap();
-
   // Deep links: #r05 opens round 5. Back/forward and edited URLs are handled too.
   function route() {
     const m = /^#r(\d{2})$/.exec(location.hash);
@@ -469,3 +553,8 @@
   renderTimeline();
   route();
 })();
+
+// Offline support (only works over http/https, e.g. on GitHub Pages, not when opened as a plain file).
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}

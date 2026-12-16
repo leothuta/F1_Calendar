@@ -51,7 +51,7 @@ h1 span { color: var(--red); }
 .controls { display: flex; flex-wrap: wrap; gap: .5rem; }
 .controls select, .controls input { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .75rem; font-size: .85rem; }
 .controls input { width: min(16rem, 100%); }
-.controls input::placeholder { color: #70707f; }
+.controls input::placeholder { color: #8c8c9e; }
 
 /* Grid and cards */
 main { flex: 1; padding-block: 1.75rem; }
@@ -78,7 +78,7 @@ h2 { margin: 0 0 1rem; font: 700 .95rem var(--display); color: var(--muted); }
 .empty[hidden] { display: none; }
 .empty h3 { margin: 0; font: 700 1.2rem var(--display); }
 .empty p { color: var(--muted); margin: .4rem 0 1.2rem; }
-.foot { padding-block: 1.25rem; border-top: 1px solid var(--line); color: #70707f; font-size: .8rem; }
+.foot { padding-block: 1.25rem; border-top: 1px solid var(--line); color: #8c8c9e; font-size: .8rem; }
 
 /* Modal (native <dialog>: focus trap, Esc and top layer for free) */
 dialog { padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); width: min(38rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); overflow: auto; }
@@ -132,7 +132,7 @@ dialog[open] { animation: pop .18s ease-out; }
 .tick { position: absolute; bottom: -2px; width: 8px; height: 1.1rem; margin-left: -4px; padding: 0; border: 0; border-radius: 3px 3px 0 0; background: var(--accent); opacity: .75; transition: height .15s, opacity .15s; }
 .tick.sprint { height: 2rem; opacity: 1; box-shadow: 0 0 12px -2px var(--accent); }
 .tick:hover, .tick:focus-visible { height: 2.8rem; opacity: 1; }
-.tl-axis { display: flex; justify-content: space-between; margin: .4rem 8px 0; font: 500 .7rem var(--mono); color: #70707f; }
+.tl-axis { display: flex; justify-content: space-between; margin: .4rem 8px 0; font: 500 .7rem var(--mono); color: #8c8c9e; }
 @media (max-width: 560px) { .trk { width: 4.4rem; } }
 
 /* ---- v3: weekend schedule (detail view only) ---- */
@@ -147,7 +147,7 @@ dialog[open] { animation: pop .18s ease-out; }
 .sched ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
 .sched ul li { padding: .3rem .65rem; border-radius: 6px; background: rgba(255,255,255,.06); font-size: .85rem; font-weight: 500; }
 .sched > li.race ul li { background: var(--accent, var(--red)); color: #0b0b0f; font-weight: 700; }
-.sched-foot { margin: .6rem 0 0; font-size: .75rem; color: #70707f; }
+.sched-foot { margin: .6rem 0 0; font-size: .75rem; color: #8c8c9e; }
 
 /* ---- v4: session times and time zone switch ---- */
 .sched-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .25rem; }
@@ -157,13 +157,13 @@ dialog[open] { animation: pop .18s ease-out; }
 .tz button[aria-pressed="true"] { background: var(--red); color: #fff; }
 .tz-note { margin: 0 0 .6rem; font: 500 .72rem var(--mono); color: var(--muted); }
 .sched ul li em { margin-left: .5rem; font: 700 .78rem var(--mono); font-style: normal; color: var(--gold); }
-.sched ul li em.tbc { color: #70707f; font-weight: 500; }
+.sched ul li em.tbc { color: #8c8c9e; font-weight: 500; }
 .sched > li.race ul li em { color: #0b0b0f; }
 
 /* ---- v5: live countdown and this-weekend highlight ---- */
 .next { display: grid; gap: .1rem; font: 500 .85rem var(--body); color: var(--muted); }
 .next strong { color: var(--text); font: 700 1rem var(--display); }
-.nx-label { font: 600 .72rem var(--mono); color: var(--red); }
+.nx-label { font: 600 .72rem var(--mono); color: #ff5a52; }
 .cd { font: 700 clamp(1.4rem, 4vw, 1.9rem)/1.1 var(--mono); color: var(--text); font-variant-numeric: tabular-nums; }
 .nx-when { font: 500 .75rem var(--mono); color: var(--muted); }
 .card.next { border-color: var(--red); box-shadow: 0 0 0 1px var(--red), 0 16px 36px -18px var(--red); }
@@ -199,3 +199,38 @@ dialog[open] { animation: pop .18s ease-out; }
 .grid[hidden] { display: none; }
 .toolbar-inner { align-items: center; }
 .seg[hidden] { display: none; }
+
+/* ---- Phone-only adjustments (screens up to 640px wide). Laptop and desktop styles above are untouched. ---- */
+@media (max-width: 640px) {
+  .toolbar { position: static; }
+  .hero-inner { padding-block: 1.4rem; gap: 1rem; }
+  h1 { font-size: 1.7rem; }
+  .lede { margin-top: .5rem; }
+  .tl { height: 2.4rem; }
+  .id > span { display: block; }
+  .card-open > .head { display: flex; }
+  .card-open { color: var(--text); }
+  .tick::after, .pin::after { content: ""; position: absolute; }
+  .tick::after { inset: -6px -5px; }
+  .pin::after { inset: -10px; border-radius: 50%; }
+}
+
+/* ---- v9: bundled flags, results, standings ---- */
+.flag-cc { display: inline-block; margin-right: .55rem; padding: .05rem .35rem; border: 1px solid var(--line); border-radius: 4px; font: 700 .7rem var(--mono); color: var(--muted); vertical-align: .15em; }
+.result { margin: 0 0 1.25rem; padding: .9rem 1rem; background: #0e0e14; border: 1px solid var(--line); border-radius: 12px; }
+.result[hidden] { display: none; }
+.result h4 { margin: 0 0 .5rem; font: 700 .95rem var(--display); }
+.result ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.result li { font-weight: 600; }
+.result li b { display: inline-block; width: 1.4rem; font: 700 .85rem var(--mono); color: var(--gold); }
+.result li span, .stand-cols td span { margin-left: .5rem; font-weight: 400; font-size: .8rem; color: var(--muted); }
+.standings[hidden] { display: none; }
+.stand-cols { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+.standings section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; }
+.standings h3 { margin: 0 0 .6rem; font: 700 1.05rem var(--display); }
+.standings table { width: 100%; border-collapse: collapse; }
+.standings td { padding: .4rem 0; border-top: 1px solid var(--line); font-size: .9rem; }
+.standings td:first-child { width: 2rem; font: 700 .8rem var(--mono); color: var(--muted); }
+.standings td:last-child { text-align: right; font: 700 .9rem var(--mono); }
+.stand-msg { margin: 1rem 0 0; color: var(--muted); font-size: .85rem; }
+.hero-side { grid-auto-flow: row; }

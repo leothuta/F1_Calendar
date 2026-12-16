@@ -83,21 +83,23 @@ const TRACKS = [
 ];
 RACES.forEach((r, i) => { r.cc = CODES[i]; r.trk = TRACKS[i]; });
 
-// Official local start times (FIA, published 9 Dec 2026): [time zone, Sprint, Qualifying, Race], HHMM at the circuit.
+// Official local start times (FIA, published 9 Dec 2026):
+// [time zone, Sprint, Qualifying, Race, Practice 1, Sprint qualifying], as HHMM at the circuit.
 // Sprint is Saturday, Qualifying is Saturday (Friday in Las Vegas), Race is Sunday (Saturday in Las Vegas).
-// Practice and Sprint qualifying times are not published yet, so they show as TBC.
+// Practice 1 and Sprint qualifying are only published for the 10 Sprint weekends. Practice 2 and 3 on standard weekends
+// are not published yet and show as TBC.
 const TIMES = [
-  ["Asia/Bahrain", "1500", "1900", "1800"], ["Asia/Riyadh", "", "2000", "2100"],
-  ["Australia/Melbourne", "1200", "1600", "1500"], ["Asia/Tokyo", "1100", "1500", "1500"],
-  ["Asia/Shanghai", "", "1600", "1500"], ["America/New_York", "", "1600", "1600"],
-  ["America/Toronto", "1200", "1600", "1500"], ["Europe/Monaco", "1200", "1600", "1500"],
-  ["Europe/Lisbon", "", "1600", "1500"], ["Europe/London", "1200", "1600", "1500"],
-  ["Europe/Vienna", "", "1600", "1500"], ["Europe/Brussels", "", "1600", "1500"],
-  ["Europe/Budapest", "", "1600", "1500"], ["Europe/Rome", "1200", "1600", "1500"],
-  ["Europe/Madrid", "", "1600", "1500"], ["Asia/Baku", "", "1600", "1500"],
-  ["Europe/Istanbul", "", "1600", "1500"], ["Asia/Singapore", "", "2100", "2000"],
-  ["America/Chicago", "", "1600", "1500"], ["America/Mexico_City", "", "1500", "1400"],
-  ["America/Sao_Paulo", "1100", "1500", "1400"], ["America/Los_Angeles", "", "2000", "2000"],
-  ["Asia/Qatar", "1700", "2100", "1900"], ["Asia/Dubai", "1400", "1800", "1700"]
+  ["Asia/Bahrain", "1500", "1900", "1800", "1430", "1830"], ["Asia/Riyadh", "", "2000", "2100", "", ""],
+  ["Australia/Melbourne", "1200", "1600", "1500", "1230", "1630"], ["Asia/Tokyo", "1100", "1500", "1500", "1130", "1530"],
+  ["Asia/Shanghai", "", "1600", "1500", "", ""], ["America/New_York", "", "1600", "1600", "", ""],
+  ["America/Toronto", "1200", "1600", "1500", "1230", "1630"], ["Europe/Monaco", "1200", "1600", "1500", "1230", "1630"],
+  ["Europe/Lisbon", "", "1600", "1500", "", ""], ["Europe/London", "1200", "1600", "1500", "1230", "1630"],
+  ["Europe/Vienna", "", "1600", "1500", "", ""], ["Europe/Brussels", "", "1600", "1500", "", ""],
+  ["Europe/Budapest", "", "1600", "1500", "", ""], ["Europe/Rome", "1200", "1600", "1500", "1230", "1630"],
+  ["Europe/Madrid", "", "1600", "1500", "", ""], ["Asia/Baku", "", "1600", "1500", "", ""],
+  ["Europe/Istanbul", "", "1600", "1500", "", ""], ["Asia/Singapore", "", "2100", "2000", "", ""],
+  ["America/Chicago", "", "1600", "1500", "", ""], ["America/Mexico_City", "", "1500", "1400", "", ""],
+  ["America/Sao_Paulo", "1100", "1500", "1400", "1130", "1530"], ["America/Los_Angeles", "", "2000", "2000", "", ""],
+  ["Asia/Qatar", "1700", "2100", "1900", "1630", "2030"], ["Asia/Dubai", "1400", "1800", "1700", "1330", "1730"]
 ];
-RACES.forEach((r, i) => { const t = TIMES[i]; r.tz = t[0]; r.t = { sprint: t[1], quali: t[2], race: t[3] }; });
+RACES.forEach((r, i) => { const t = TIMES[i]; r.tz = t[0]; r.t = { sprint: t[1], quali: t[2], race: t[3], fp1: t[4], sq: t[5] }; });
